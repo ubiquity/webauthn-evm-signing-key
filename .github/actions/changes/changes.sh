@@ -2,10 +2,10 @@
 set -euo pipefail
 
 run_all() {
-  build=true cypress=true jest=true knip=true
+  build=true cspell=true cypress=true jest=true knip=true
 }
 
-build=false cypress=false jest=false knip=false
+build=false cspell=false cypress=false jest=false knip=false
 changed_files=$(mktemp)
 trap 'rm -f "$changed_files"' EXIT
 
@@ -29,7 +29,15 @@ esac
 if [[ -n "$base" ]] && git diff --no-renames --name-only -z "$base" "$CI_HEAD_SHA" -- > "$changed_files"; then
   while IFS= read -r -d '' path; do
     case "$path" in
+      # The current CSpell glob matches non-hidden files under subdirectories.
       README.md|CHANGELOG.md|ci-optimization-report.md|.github/pull_request_template.md|.github/CODEOWNERS)
+        continue
+        ;;
+    esac
+
+    cspell=true
+    case "$path" in
+      docs/*.md)
         ;;
       tests/*|jest.config.json)
         jest=true knip=true
@@ -51,4 +59,5 @@ else
   run_all
 fi
 
-printf 'build=%s\ncypress=%s\njest=%s\nknip=%s\n' "$build" "$cypress" "$jest" "$knip" >> "$GITHUB_OUTPUT"
+printf 'build=%s\ncspell=%s\ncypress=%s\njest=%s\nknip=%s\n' \
+  "$build" "$cspell" "$cypress" "$jest" "$knip" >> "$GITHUB_OUTPUT"

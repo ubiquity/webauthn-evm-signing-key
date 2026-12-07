@@ -4,6 +4,9 @@ outputs:
   build:
     description: Build the application and upload the deployment artifact.
     value: ${{ steps.diff.outputs.build }}
+  cspell:
+    description: Run the push-only spelling check.
+    value: ${{ steps.diff.outputs.cspell }}
   cypress:
     description: Run the browser tests.
     value: ${{ steps.diff.outputs.cypress }}

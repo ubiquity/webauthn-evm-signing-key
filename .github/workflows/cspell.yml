@@ -19,9 +19,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./.github/actions/install-dependencies
+      - id: diff
+        uses: ./.github/actions/changes
+
+      - if: steps.diff.outputs.cspell == 'true'
+        uses: ./.github/actions/install-dependencies
 
       - name: Run cspell
+        if: steps.diff.outputs.cspell == 'true'
         run: yarn format:cspell
