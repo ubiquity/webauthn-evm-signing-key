@@ -4,7 +4,7 @@
 
 - [x] Read repository guidance, all workflows, and their entry points. Inventory the baseline.
 - [x] Implement pull request change detection and remove duplicate verification.
-- [ ] Optimize installs, timeouts, concurrency, and downstream jobs.
+- [x] Optimize installs, timeouts, concurrency, and downstream jobs.
 - [ ] Validate workflows and commands locally. Document check names, scenarios, and savings.
 
 ## Baseline inventory

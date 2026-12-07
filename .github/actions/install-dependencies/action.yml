@@ -1,0 +1,36 @@
+name: Install CI dependencies
+description: Use the repository's Node version and install its Yarn Classic lockfile.
+inputs:
+  registry-url:
+    description: Optional npm registry URL to configure.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        registry-url: ${{ inputs.registry-url }}
+
+    - name: Enable Yarn Classic
+      shell: bash
+      run: |
+        corepack enable
+        corepack prepare yarn@1.22.22 --activate
+
+    - name: Locate the Yarn download cache
+      id: yarn
+      shell: bash
+      run: printf 'cache-dir=%s\n' "$(yarn cache dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.yarn.outputs.cache-dir }}
+        key: ${{ runner.os }}-${{ runner.arch }}-yarn-1.22.22-${{ hashFiles('.nvmrc', '.yarnrc.yml', 'yarn.lock') }}
+
+    - name: Install locked dependencies
+      shell: bash
+      run: yarn install --frozen-lockfile --non-interactive
+      env:
+        CYPRESS_INSTALL_BINARY: '0'

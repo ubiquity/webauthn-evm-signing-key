@@ -3,6 +3,10 @@ name: Knip
 on:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -23,30 +27,32 @@ jobs:
     needs: changes
     if: needs.changes.outputs.knip == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      # needed to use yarn v4
-      - name: Enable corepack
-        run: corepack enable
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
         with:
-          node-version: 20.10.0
+          persist-credentials: false
 
-      - name: Install toolchain
-        run: yarn install
+      - uses: ./.github/actions/install-dependencies
 
       - name: Store PR number
-        run: echo ${{ github.event.number }} > pr-number.txt
+        run: printf '%s\n' "$PR_NUMBER" > pr-number.txt
+        env:
+          PR_NUMBER: ${{ github.event.number }}
 
       - name: Run Knip
-        run: yarn knip || yarn knip --reporter json > knip-results.json
+        id: knip
+        run: |
+          status=0
+          yarn --silent knip --reporter json > knip-results.json || status=$?
+          cat knip-results.json
+          exit "$status"
 
       - name: Upload knip result
-        if: failure()
+        if: failure() && steps.knip.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: knip-results

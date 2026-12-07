@@ -10,17 +10,22 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  # Scope retries to the same run so another pending deploy or release is kept.
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: google-github-actions/release-please-action@v3
         with:
           release-type: node
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: "20.10.0"
+          persist-credentials: false
+      - uses: ./.github/actions/install-dependencies
+        with:
           registry-url: https://registry.npmjs.org/
-      - run: |
-          yarn install --immutable --immutable-cache --check-cache

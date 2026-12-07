@@ -10,6 +10,10 @@ on:
     types:
       - completed
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.event || github.event_name }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     # A manually dispatched Build still starts Cypress after it completes.
@@ -33,23 +37,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.cypress == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20.10.0
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Yarn Classic
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
       - name: Cypress run
         uses: cypress-io/github-action@v6
         with:
           build: yarn run build
           start: yarn start
         env:
-          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CYPRESS_RECORD_KEY: ${{ github.event_name != 'pull_request' && secrets.CYPRESS_RECORD_KEY || '' }}
+          GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GITHUB_TOKEN || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
