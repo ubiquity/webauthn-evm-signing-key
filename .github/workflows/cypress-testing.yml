@@ -1,28 +1,66 @@
 name: Run Cypress testing suite
 on:
   workflow_dispatch:
+  pull_request:
+  push:
+    branches: [development]
+    tags: ['**']
   workflow_run:
     workflows: ["Build"]
     types:
       - completed
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.workflow_run.event || github.ref }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
 jobs:
-  cypress-run:
+  changes:
+    name: Cypress changes
+    # A manually dispatched Build still starts Cypress after it completes.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion != 'cancelled')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      cypress: ${{ steps.diff.outputs.cypress }}
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: 20.10.0
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        uses: ./.github/actions/changes
+
+  cypress-run:
+    needs: changes
+    if: needs.changes.outputs.cypress == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Enable Yarn Classic
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
       - name: Cypress run
         uses: cypress-io/github-action@v6
         with:
           build: yarn run build
           start: yarn start
         env:
-          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CYPRESS_RECORD_KEY: ${{ github.event_name != 'pull_request' && secrets.CYPRESS_RECORD_KEY || '' }}
+          GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GITHUB_TOKEN || '' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -6,13 +6,35 @@ on:
     types:
       - completed
 
+concurrency:
+  # Scope retries to the same run so another pending deploy or release is kept.
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   deploy-to-cloudflare:
     name: Automatic Cloudflare Deploy
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     steps:
+      - name: Check the upstream build job
+        id: build
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { data } = await github.rest.actions.listJobsForWorkflowRunAttempt({
+              ...context.repo,
+              run_id: run.id,
+              attempt_number: run.run_attempt
+            });
+            const build = data.jobs.find(job => job.name === 'build');
+            if (!build) throw new Error('The upstream Build run has no build job');
+            core.setOutput('ran', build.conclusion === 'success');
+
       - name: Deploy to Cloudflare
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: steps.build.outputs.ran == 'true'
         uses: ubiquity/cloudflare-deploy-action@main
         with:
           repository: ${{ github.repository }}

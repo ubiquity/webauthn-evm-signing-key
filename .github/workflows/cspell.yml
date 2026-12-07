@@ -3,22 +3,31 @@ name: Spell Check
 on:
   push:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   spellcheck:
     name: Check for spelling errors
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
         with:
-          node-version: "20.10.0"
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Install cspell
-        run: yarn add cspell
+      - id: diff
+        uses: ./.github/actions/changes
+
+      - if: steps.diff.outputs.cspell == 'true'
+        uses: ./.github/actions/install-dependencies
 
       - name: Run cspell
+        if: steps.diff.outputs.cspell == 'true'
         run: yarn format:cspell
