@@ -3,7 +3,7 @@
 ## Checklist
 
 - [x] Read repository guidance, all workflows, and their entry points. Inventory the baseline.
-- [ ] Implement pull request change detection and remove duplicate verification.
+- [x] Implement pull request change detection and remove duplicate verification.
 - [ ] Optimize installs, timeouts, concurrency, and downstream jobs.
 - [ ] Validate workflows and commands locally. Document check names, scenarios, and savings.
 

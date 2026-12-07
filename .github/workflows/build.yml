@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    branches: [development]
+    tags: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -9,7 +11,24 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.diff.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        uses: ./.github/actions/changes
+
   build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-22.04
 
     steps:

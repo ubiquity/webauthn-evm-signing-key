@@ -1,0 +1,24 @@
+name: Detect CI changes
+description: Compare a pull request or push against its base and select the affected checks.
+outputs:
+  build:
+    description: Build the application and upload the deployment artifact.
+    value: ${{ steps.diff.outputs.build }}
+  cypress:
+    description: Run the browser tests.
+    value: ${{ steps.diff.outputs.cypress }}
+  jest:
+    description: Run the unit tests.
+    value: ${{ steps.diff.outputs.jest }}
+  knip:
+    description: Check for unused code and dependencies.
+    value: ${{ steps.diff.outputs.knip }}
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      env:
+        CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: bash "$GITHUB_ACTION_PATH/changes.sh"

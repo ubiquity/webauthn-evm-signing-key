@@ -4,7 +4,24 @@ on:
   pull_request:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      knip: ${{ steps.diff.outputs.knip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        uses: ./.github/actions/changes
+
   run-knip:
+    needs: changes
+    if: needs.changes.outputs.knip == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
